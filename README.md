@@ -1,10 +1,10 @@
 # Deploy and Host code-server on Railway
 
-A personal VS Code workspace in the browser, using code-server 4.146.0 (VS Code 1.146.0) with Node.js 24 LTS, npm, Python 3.13, and a persistent home directory. This is one editor service, not the Coder control plane.
+A personal VS Code workspace in the browser, using code-server 4.149.0 (VS Code 1.149.0) with Node.js 24 LTS, npm, Python 3.13, and a persistent home directory. This is one editor service, not the Coder control plane.
 
 ## About Hosting code-server
 
-The Dockerfile pins the code-server image by digest, installs Node.js 24 LTS from nodejs.org with pinned release checksums and runs the editor server on it, and adds Python and build tools from Debian. Startup initializes ownership of the mounted home, then runs the editor and integrated terminal as `coder` (UID 1000). Password authentication is explicitly enabled.
+The Dockerfile pins the code-server image by digest, installs Node.js 24 LTS from nodejs.org with pinned release checksums (24.22.3, the release code-server bundles for its editor server), and adds Python and build tools from Debian. Startup initializes ownership of the mounted home, then runs the editor and integrated terminal as `coder` (UID 1000). Password authentication is explicitly enabled.
 
 ### Deploy and sign in
 
@@ -29,7 +29,7 @@ The `/home/coder` volume stores projects, editor settings, Open VSX extensions, 
 
 The upstream image includes passwordless sudo: an authenticated terminal user can become root. Running the editor as coder is not a privilege boundary. Use one workspace service for trusted users only. Integrated-terminal access includes workspace files and the application's environment; this is not isolation between untrusted developers. Back up the home volume separately and test recovery before upgrades.
 
-code-server 4.146.0 bundles VS Code 1.146.0, which includes the Workspace Trust, MCP and extension-dialog fixes from VS Code 1.145.3. Open folders you do not trust in Restricted Mode, and install extensions and MCP servers only from publishers you trust: an extension or MCP server runs with the workspace user's full access.
+code-server 4.149.0 bundles VS Code 1.149.0, which includes the Workspace Trust, MCP and extension-dialog fixes from VS Code 1.145.3. VS Code 1.149.1 fixes an agent network-filter bypass through `*.localhost` hosts (CVE-2026-139932) that no code-server release ships yet; if you deny `localhost` in the agent network filter, deny `*.localhost` too. Open folders you do not trust in Restricted Mode, and install extensions and MCP servers only from publishers you trust: an extension or MCP server runs with the workspace user's full access.
 
 ## Common Use Cases
 
@@ -53,7 +53,9 @@ Railway hosts the editor container, HTTPS/WebSocket routing, and home volume. Yo
 
 ## Verification limits
 
-Release v1.1.3 builds the same image as v1.1.2. Railway stops reading `railway.toml` on 2026-12-01. The template's stored configuration already held the `/healthz` health check and restart on failure up to 10 times, and Railway builds the `Dockerfile` it finds at the repository root, but it held no health-check timeout. v1.1.3 proposes adding the 60-second timeout to the stored configuration; until a readback of the template shows it, deployments after the cutoff use Railway's 300-second default. `railway.toml` keeps the same values. v1.1.3 was verified locally on amd64 with `scripts/smoke.sh`, which now requires `/healthz` to answer within 60 seconds after every start. On Railway, the v1.1.2 checks below apply to the same image. No Railway deployment has yet run with the stored timeout or without `railway.toml`, and the v1.1.2 records show where Railway took the timeout from, not that a 60-second deadline was in effect.
+Release v1.1.5 (code-server 4.149.0 with VS Code 1.149.0; its bundled Node.js is now 24.22.3, so the editor server runs on it unmodified) was verified locally on amd64 with `scripts/smoke.sh`, including the path proxy's new normalization of `..` segments, anonymous refusal of such paths, a browser-session login cookie, and an upgrade of a volume first used by v1.1.4. It has not been deployed to Railway yet; the Railway checks below ran against code-server 4.146.0.
+
+Releases v1.1.3 and v1.1.4 build the same image as v1.1.2. They copy the build and deploy settings that `railway.toml` carries into the template's stored configuration, because Railway stops reading that file (on 2027-01-01, postponed from 2026-12-01): the root `Dockerfile` path, the `/healthz` health check with a 60-second timeout, and restart on failure up to 10 times. A disposable Railway deployment from the v1.1.4 configuration on 2026-11-23 stored those settings, built the Dockerfile and passed the remote checks listed for v1.1.2 below, before and after a redeploy; a second one on 2026-12-02 did the same while Railway still read `railway.toml`, whose values are identical. No deployment has yet run after Railway stopped reading the file. Services created from the template before 2026-11-23 store no Dockerfile path or timeout; `UPGRADE.md` explains how to set them.
 
 Release v1.1.2 (code-server 4.146.0 with VS Code 1.146.0, and the editor server on Node.js 24.22.3 instead of the bundled 24.22.1) was verified locally on amd64 with `scripts/smoke.sh`, which also loads every bundled native module under that Node.js, spawns a terminal process, and upgrades a volume first used by v1.1.1. It was then deployed to Railway amd64 on 2026-11-22 from the live listing's stored configuration, building `release-v1`. The remote checks covered the pinned code-server image, the health check, login redirects for the editor and both port proxies, a refused anonymous websocket, wrong-password rejection, the `HttpOnly` session cookie, authenticated editor and websocket access, the served version 4.146.0, logs with no error lines besides the deliberate wrong-password attempt and no password, and the same checks after a redeploy that reused the stored code-server config. Editor saves and terminal commands were not repeated on Railway; the local smoke covers them.
 

@@ -1,5 +1,5 @@
-# code-server 4.146.0 (Code 1.146.0), pinned to the verified multi-architecture image index.
-FROM docker.io/codercom/code-server:4.146.0@sha256:fc708b18f6c613b5a9d00f1d1801e58376d3df9c5b5de77f5c02d67b711f99c9
+# code-server 4.149.0 (Code 1.149.0), pinned to the verified multi-architecture image index.
+FROM docker.io/codercom/code-server:4.149.0@sha256:4734ff6abeed138471e888e4214acd2f5ccb9ebeb75720554d6b02cc7b9bb29b
 
 ARG TARGETARCH
 USER root
@@ -18,9 +18,8 @@ RUN apt-get update \
 
 # Node.js 24 LTS from nodejs.org. Debian trixie only ships Node.js 20, which is past
 # upstream end of life. Checksums come from the release's signed SHASUMS256.txt.
-# code-server 4.146.0 bundles Node.js 24.22.1, which lacks the 24.22.3 security release
-# (llhttp, undici and others), so its lib/node becomes a link to the verified 24.22.3. Both are
-# Node ABI 137, so the bundled native modules load unchanged; scripts/smoke.sh loads each one.
+# code-server's server and extension host run on its own bundled lib/node, which is 24.22.3 in
+# code-server 4.149.0 too; scripts/smoke.sh checks that and loads every native module under it.
 RUN set -eu; \
   node_version=24.22.3; \
   case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
@@ -35,8 +34,6 @@ RUN set -eu; \
   rm -f /tmp/node.tar.xz; \
   test "$(node --version)" = "v${node_version}"; \
   npm --version >/dev/null; \
-  test "$(/usr/lib/code-server/lib/node -p process.versions.modules)" = "$(node -p process.versions.modules)"; \
-  ln -sf /usr/local/bin/node /usr/lib/code-server/lib/node; \
   test "$(/usr/lib/code-server/lib/node --version)" = "v${node_version}"
 
 COPY entrypoint.sh /usr/local/bin/railway-entrypoint.sh
