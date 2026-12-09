@@ -1,6 +1,6 @@
 # Deploy and Host code-server on Railway
 
-A personal VS Code workspace in the browser, using code-server 4.149.0 (VS Code 1.149.0) with Node.js 24 LTS, npm, Python 3.13, and a persistent home directory. This is one editor service, not the Coder control plane.
+A personal VS Code workspace in the browser, using code-server 4.149.1 (VS Code 1.149.1) with Node.js 24 LTS, npm, Python 3.13, and a persistent home directory. This is one editor service, not the Coder control plane.
 
 ## About Hosting code-server
 
@@ -29,7 +29,7 @@ The `/home/coder` volume stores projects, editor settings, Open VSX extensions, 
 
 The upstream image includes passwordless sudo: an authenticated terminal user can become root. Running the editor as coder is not a privilege boundary. Use one workspace service for trusted users only. Integrated-terminal access includes workspace files and the application's environment; this is not isolation between untrusted developers. Back up the home volume separately and test recovery before upgrades.
 
-code-server 4.149.0 bundles VS Code 1.149.0, which includes the Workspace Trust, MCP and extension-dialog fixes from VS Code 1.145.3. VS Code 1.149.1 fixes an agent network-filter bypass through `*.localhost` hosts (CVE-2026-139932) that no code-server release ships yet; if you deny `localhost` in the agent network filter, deny `*.localhost` too. Open folders you do not trust in Restricted Mode, and install extensions and MCP servers only from publishers you trust: an extension or MCP server runs with the workspace user's full access.
+code-server 4.149.1 bundles VS Code 1.149.1, which includes the December 2026 VS Code security fixes (terminal suggestions, task labels, the markdown preview error page, and `*.localhost` in the agent network filter) and the earlier Workspace Trust, MCP and extension-dialog fixes. Open folders you do not trust in Restricted Mode, and install extensions and MCP servers only from publishers you trust: an extension or MCP server runs with the workspace user's full access.
 
 ## Common Use Cases
 
@@ -53,7 +53,9 @@ Railway hosts the editor container, HTTPS/WebSocket routing, and home volume. Yo
 
 ## Verification limits
 
-Release v1.1.5 (code-server 4.149.0 with VS Code 1.149.0; its bundled Node.js is now 24.22.3, so the editor server runs on it unmodified) was verified locally on amd64 with `scripts/smoke.sh`, including the path proxy's new normalization of `..` segments, anonymous refusal of such paths, a browser-session login cookie, and an upgrade of a volume first used by v1.1.4. It has not been deployed to Railway yet; the Railway checks below ran against code-server 4.146.0.
+Release v1.1.6 (code-server 4.149.1 with VS Code 1.149.1, which fixes five high VS Code advisories; Node.js stays 24.22.3) was verified locally on amd64 with `scripts/smoke.sh`, including an upgrade of a volume first used by v1.1.5. The smoke now also checks the VS Code version, the version the running server reports, and that a killed inner server process ends the container with code 137, so Railway's on-failure restart applies. Before `release-v1` moves to it, it is deployed to Railway from its candidate branch with the checks listed for v1.1.5.
+
+Release v1.1.5 (code-server 4.149.0 with VS Code 1.149.0; its bundled Node.js is now 24.22.3, so the editor server runs on it unmodified) was verified locally on amd64 with `scripts/smoke.sh`, including the path proxy's new normalization of `..` segments, anonymous refusal of such paths, a browser-session login cookie, and an upgrade of a volume first used by v1.1.4. It was then deployed to Railway amd64 on 2026-12-08 from the live listing's stored configuration with only the source branch set to its candidate distribution branch; the remote checks listed for v1.1.2 below passed, plus anonymous refusal of proxy paths with dot segments and authenticated proxying to `/proxy/8080/healthz` with and without them, before and after a redeploy.
 
 Releases v1.1.3 and v1.1.4 build the same image as v1.1.2. They copy the build and deploy settings that `railway.toml` carries into the template's stored configuration, because Railway stops reading that file (on 2027-01-01, postponed from 2026-12-01): the root `Dockerfile` path, the `/healthz` health check with a 60-second timeout, and restart on failure up to 10 times. A disposable Railway deployment from the v1.1.4 configuration on 2026-11-23 stored those settings, built the Dockerfile and passed the remote checks listed for v1.1.2 below, before and after a redeploy; a second one on 2026-12-02 did the same while Railway still read `railway.toml`, whose values are identical. No deployment has yet run after Railway stopped reading the file. Services created from the template before 2026-11-23 store no Dockerfile path or timeout; `UPGRADE.md` explains how to set them.
 
