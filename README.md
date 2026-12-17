@@ -1,6 +1,6 @@
 # Deploy and Host code-server on Railway
 
-A personal VS Code workspace in the browser, using code-server 4.149.1 (VS Code 1.149.1) with Node.js 24 LTS, npm, Python 3.13, and a persistent home directory. This is one editor service, not the Coder control plane.
+A personal VS Code workspace in the browser, using code-server 4.151.0 (VS Code 1.151.0) with Node.js 24 LTS, npm, Python 3.13, and a persistent home directory. This is one editor service, not the Coder control plane.
 
 ## About Hosting code-server
 
@@ -29,7 +29,7 @@ The `/home/coder` volume stores projects, editor settings, Open VSX extensions, 
 
 The upstream image includes passwordless sudo: an authenticated terminal user can become root. Running the editor as coder is not a privilege boundary. Use one workspace service for trusted users only. Integrated-terminal access includes workspace files and the application's environment; this is not isolation between untrusted developers. Back up the home volume separately and test recovery before upgrades.
 
-code-server 4.149.1 bundles VS Code 1.149.1, which includes the December 2026 VS Code security fixes (terminal suggestions, task labels, the markdown preview error page, and `*.localhost` in the agent network filter) and the earlier Workspace Trust, MCP and extension-dialog fixes. Open folders you do not trust in Restricted Mode, and install extensions and MCP servers only from publishers you trust: an extension or MCP server runs with the workspace user's full access.
+code-server 4.151.0 fixes the December 17, 2026 code-server advisories (an unauthenticated session cookie that could exhaust memory when `PASSWORD` is used, and a login cookie without `Secure`). It bundles VS Code 1.151.0, which includes the December 2026 VS Code security fixes (terminal suggestions, task labels, the markdown preview error page, and `*.localhost` in the agent network filter) and the earlier Workspace Trust, MCP and extension-dialog fixes. Open folders you do not trust in Restricted Mode, and install extensions and MCP servers only from publishers you trust: an extension or MCP server runs with the workspace user's full access.
 
 ## Common Use Cases
 
@@ -53,7 +53,9 @@ Railway hosts the editor container, HTTPS/WebSocket routing, and home volume. Yo
 
 ## Verification limits
 
-Release v1.1.6 (code-server 4.149.1 with VS Code 1.149.1, which fixes five high VS Code advisories; Node.js stays 24.22.3) was verified locally on amd64 with `scripts/smoke.sh`, including an upgrade of a volume first used by v1.1.5. The smoke now also checks the VS Code version, the version the running server reports, and that a killed inner server process ends the container with code 137, so Railway's on-failure restart applies. Before `release-v1` moves to it, it is deployed to Railway from its candidate branch with the checks listed for v1.1.5.
+Release v1.1.7 (code-server 4.151.0 with VS Code 1.151.0, which fixes the high GHSA-rxmr-m2mw-855x and the medium GHSA-r3fv-qr2r-5h52; Node.js stays 24.22.3) was verified locally on amd64 with `scripts/smoke.sh`, including an upgrade of a volume first used by v1.1.6. The smoke now also checks that the login cookie is `Secure` behind an HTTPS forwarding header and not over plain HTTP, that a session cookie with other Argon2 parameters or a malformed hash is refused, and that a session from v1.1.6 survives the upgrade. It has not been deployed to Railway yet. The `Secure` cookie there depends on Railway's edge sending `X-Forwarded-Proto: https`, which the candidate-branch deployment must confirm before `release-v1` moves to this release.
+
+Release v1.1.6 (code-server 4.149.1 with VS Code 1.149.1, which fixes five high VS Code advisories; Node.js stays 24.22.3) was verified locally on amd64 with `scripts/smoke.sh`, including an upgrade of a volume first used by v1.1.5. The smoke now also checks the VS Code version, the version the running server reports, and that a killed inner server process ends the container with code 137, so Railway's on-failure restart applies. It was then deployed to Railway amd64 on 2026-12-09 from its candidate branch and passed the checks listed for v1.1.5 (61 of 61), before and after a redeploy.
 
 Release v1.1.5 (code-server 4.149.0 with VS Code 1.149.0; its bundled Node.js is now 24.22.3, so the editor server runs on it unmodified) was verified locally on amd64 with `scripts/smoke.sh`, including the path proxy's new normalization of `..` segments, anonymous refusal of such paths, a browser-session login cookie, and an upgrade of a volume first used by v1.1.4. It was then deployed to Railway amd64 on 2026-12-08 from the live listing's stored configuration with only the source branch set to its candidate distribution branch; the remote checks listed for v1.1.2 below passed, plus anonymous refusal of proxy paths with dot segments and authenticated proxying to `/proxy/8080/healthz` with and without them, before and after a redeploy.
 

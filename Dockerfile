@@ -1,5 +1,5 @@
-# code-server 4.149.1 (Code 1.149.1), pinned to the verified multi-architecture image index.
-FROM docker.io/codercom/code-server:4.149.1@sha256:1f1b0f56afa94fff5296af7e691b8590be72642c0723f9a9c4315c2906628baa
+# code-server 4.151.0 (Code 1.151.0), pinned to the verified multi-architecture image index.
+FROM docker.io/codercom/code-server:4.151.0@sha256:b38b1610d4571f3d63ef45ee6382ec5737fc333224f3e2e5a10e53bcead028ea
 
 ARG TARGETARCH
 USER root
@@ -19,7 +19,7 @@ RUN apt-get update \
 # Node.js 24 LTS from nodejs.org. Debian trixie only ships Node.js 20, which is past
 # upstream end of life. Checksums come from the release's signed SHASUMS256.txt.
 # code-server's server and extension host run on its own bundled lib/node, which is 24.22.3 in
-# code-server 4.149.1 too; scripts/smoke.sh checks that and loads every native module under it.
+# code-server 4.151.0 too; scripts/smoke.sh checks that and loads every native module under it.
 RUN set -eu; \
   node_version=24.22.3; \
   case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
